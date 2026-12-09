@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#ffffff"/>
+  <g transform="translate(0,30)" fill="none" stroke="#111111" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">
+    <!-- steam -->
+    <path d="M392 330 C352 290 432 250 392 200 C362 162 402 130 392 110"/>
+    <path d="M512 330 C472 290 552 250 512 200 C482 162 522 130 512 110"/>
+    <path d="M632 330 C592 290 672 250 632 200 C602 162 642 130 632 110"/>
+    <!-- chopsticks -->
+    <path d="M600 470 L850 320"/>
+    <path d="M680 470 L890 365"/>
+    <!-- bowl rim and body -->
+    <path d="M196 470 H828"/>
+    <path d="M216 470 C226 640 350 750 512 750 C674 750 798 640 808 470"/>
+    <!-- foot -->
+    <path d="M412 750 L392 830 H632 L612 750"/>
+  </g>
+</svg>

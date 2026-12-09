@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>冷蔵庫から献立</title>
+<meta name="claude:search" content="冷蔵庫にある食材を選ぶと、1週間分の主菜と副菜の献立を組み立てる個人用の料理アプリ。調味料も選べ、使い切りたい調味料を優先できる。各メニューからDELISH KITCHEN、クラシル、Nadiaのどれかの特定のレシピページへリンクで飛べる。作った料理は記録され、次からの献立に出なくなる。献立表、ミールプランナー、冷蔵庫レシピ検索とも呼べる。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="献立">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#e2412a">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 台所の冷蔵庫に貼った献立メモ。親しみやすく、迷わず押せる
+   IDEA: マグネットで留めた週の献立表と、食材のマグネットチップ
+   PICTURE: 日付が大きくぶら下がる7日分の献立リストそのもの
+   COLOUR/TYPE: 白地・トマト赤の帯・バター色の面／Zen Maru Gothic＋Zen Kaku Gothic New
+   LAYOUT: 1カラム、下にアプリ風タブバー、iPhone幅基準 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110e);--ink:light-dark(#221a15,#f6ede5);--sub:light-dark(#6f625a,#b7a79b);--red:#e2412a;--redink:#fff;--butter:light-dark(#fff3d1,#2a2219);--line:light-dark(#eadfd5,#3a2f27);--card:light-dark(#fffaf3,#1f1814);--green:light-dark(#2f8a4c,#6cc98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Zen Maru Gothic","Zen Kaku Gothic New",sans-serif;margin:0;line-height:1.15;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 14px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+.note{font-size:13px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:var(--redink);padding:calc(18px + env(safe-area-inset-top)) 0 18px}
+header h1{font-size:32px}
+header p{margin:4px 0 0;font-size:14px;opacity:.92}
+</style>
+<header><div class="wrap"><h1 id="title">冷蔵庫から献立</h1><p id="subtitle">食材を選んで、1週間の献立をつくる</p></div></header>
+
+<style>
+main{padding:20px 0 12px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar input{flex:1 1 180px;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);font-size:16px}
+.primary{background:var(--red);color:var(--redink);border-color:var(--red);font-weight:700}
+.big{width:100%;min-height:54px;font-size:17px;margin:6px 0 18px}
+.sel{background:var(--butter);border-radius:16px;padding:14px;margin-bottom:18px}
+.sel h2{font-size:18px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;border-radius:999px;padding:0 14px;font-size:15px}
+.chip.on{background:var(--red);border-color:var(--red);color:var(--redink);font-weight:700}
+.cat{margin-bottom:18px}.cat h3{font-size:16px;margin-bottom:8px;color:var(--sub);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chip.pri{font-size:13px;min-height:36px;font-family:"Zen Kaku Gothic New",sans-serif}
+.ing.sea{margin-top:-4px}.ing.sea>.n:first-child{font-weight:700}
+.link-btn{background:none;border:0;color:var(--red);font-weight:700;min-height:36px;padding:0 4px;font-size:14px}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1.5px dashed var(--line)}
+.date{font-family:"Zen Maru Gothic",sans-serif;text-align:center}
+.date b{display:block;font-size:26px;line-height:1}.date span{font-size:14px;color:var(--sub)}
+.date.today b{color:var(--red)}
+.dish{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.dish.done{opacity:.6}
+.dish .k{font-size:12px;font-weight:700;color:var(--red);letter-spacing:.02em}
+.dish.side .k{color:var(--green)}
+.dish h3{font-size:19px;margin:2px 0 6px}
+.ing{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin-bottom:10px}
+.ing .y{color:var(--green);font-weight:700}.ing .n{color:var(--sub)}
+.sites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.sites a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--butter);color:var(--ink);text-decoration:none;font-size:13px;font-weight:700;text-align:center;line-height:1.2;padding:4px}
+.rcp{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;min-height:56px;padding:8px 12px;margin-bottom:8px;border-radius:12px;background:var(--butter);color:var(--ink);text-decoration:none;border:1.5px solid transparent}
+.rcp:hover{border-color:var(--red)}
+.rcp .rs{grid-column:1;font-size:12px;font-weight:700;color:var(--red)}
+.rcp-K .rs{color:light-dark(#c2410c,#fb923c)}.rcp-N .rs{color:light-dark(#0f766e,#5eead4)}
+.rcp .rs em{font-style:normal;font-weight:400;margin-left:8px;padding:1px 6px;border-radius:6px;background:var(--bg);color:var(--sub)}
+.rcp .rt{grid-column:1;font-size:15px;font-weight:700;line-height:1.3}
+.rcp .ra{grid-column:2;grid-row:1/3;font-size:20px;color:var(--sub)}
+.acts{display:flex;gap:8px}.acts button{flex:1;min-height:40px;font-size:14px}
+.acts .made{border-color:var(--green);color:var(--green);font-weight:700}
+.empty{text-align:center;padding:40px 10px;color:var(--sub)}
+.box{background:var(--butter);border-radius:14px;padding:14px;margin:18px 0}
+.box h3{font-size:16px;margin-bottom:8px}
+.hist{list-style:none;padding:0;margin:0}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist small{color:var(--sub);white-space:nowrap}
+</style>
+<main><div class="wrap" id="view"></div></main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1.5px solid var(--line);padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:6px;z-index:5}
+nav button{border:0;background:none;min-height:54px;font-weight:700;font-size:15px;color:var(--sub);border-radius:12px}
+nav button[aria-current=true]{color:var(--red);background:var(--butter)}
+nav small{display:block;font-weight:400;font-size:12px}
+</style>
+<nav>
+  <button data-tab="fridge" aria-current="true">冷蔵庫<small id="nf">0品</small></button>
+  <button data-tab="plan">献立<small>1週間</small></button>
+  <button data-tab="hist">作った<small id="nh">0品</small></button>
+</nav>
+
+<script>
+{
+// ---- 料理カタログ（料理名:主な材料。調味料は常備扱い） ----
+const MAIN=`鶏の照り焼き:鶏もも肉|醤油,みりん,酒
+チキン南蛮:鶏もも肉,卵,玉ねぎ|酢,マヨネーズ
+鶏の唐揚げ:鶏もも肉|醤油,生姜,にんにく
+親子丼:鶏もも肉,卵,玉ねぎ,ごはん|めんつゆ,白だし
+鶏むねのピカタ:鶏むね肉,卵|ケチャップ
+よだれ鶏:鶏むね肉,きゅうり,ねぎ|ごま油,酢,豆板醤,醤油
+鶏むねとブロッコリーの甘酢あん:鶏むね肉,ブロッコリー|酢,醤油
+チキンのトマト煮:鶏もも肉,トマト缶,玉ねぎ,しめじ|コンソメ,にんにく,オリーブオイル
+筑前煮:鶏もも肉,ごぼう,れんこん,にんじん,しいたけ|醤油,みりん,酒
+手羽元のさっぱり煮:手羽,卵|酢,醤油
+ささみのチーズ大葉巻き:ささみ,チーズ,大葉|
+鶏とキャベツの味噌炒め:鶏もも肉,キャベツ|味噌,にんにく
+鶏肉のクリーム煮:鶏もも肉,牛乳,玉ねぎ,しめじ,ほうれん草|コンソメ
+鶏じゃが:鶏もも肉,じゃがいも,玉ねぎ,にんじん|醤油,みりん
+タンドリーチキン:鶏もも肉,ヨーグルト|カレー粉,ケチャップ,にんにく
+白菜と鶏肉の中華煮:鶏もも肉,白菜,しいたけ|オイスターソース,鶏ガラスープの素
+豚の生姜焼き:豚ロース,玉ねぎ,キャベツ|生姜,醤油,みりん
+回鍋肉:豚バラ,キャベツ,ピーマン|甜麺醤,豆板醤
+豚キムチ炒め:豚バラ,キムチ,ニラ|ごま油
+肉じゃが:豚こま,じゃがいも,玉ねぎ,にんじん|醤油,みりん,酒
+酢豚:豚こま,玉ねぎ,ピーマン,にんじん|酢,ケチャップ
+なすと豚肉の味噌炒め:豚バラ,なす,ピーマン|味噌,みりん
+豚バラ大根:豚バラ,大根|醤油,みりん,生姜
+豚しゃぶサラダ:豚ロース,レタス,トマト|ポン酢
+ポークチャップ:豚ロース,玉ねぎ|ケチャップ,ウスターソース
+白菜と豚バラのミルフィーユ鍋:豚バラ,白菜|白だし,ポン酢
+豚もやしのレンジ蒸し:豚バラ,もやし,ニラ|ポン酢,ごま油
+豚肉と厚揚げとニラの炒め物:厚揚げ,豚こま,ニラ|醤油,みりん,コチュジャン
+ハンバーグ:合いびき肉,玉ねぎ,卵|ケチャップ,ウスターソース
+麻婆豆腐:豚ひき肉,豆腐,ねぎ|豆板醤,甜麺醤,鶏ガラスープの素
+麻婆なす:豚ひき肉,なす,ねぎ|豆板醤,甜麺醤,鶏ガラスープの素
+餃子:豚ひき肉,キャベツ,ニラ,餃子の皮|ごま油,生姜,にんにく
+ロールキャベツ:合いびき肉,キャベツ,玉ねぎ|コンソメ
+ピーマンの肉詰め:合いびき肉,ピーマン,玉ねぎ|ケチャップ,中濃ソース
+ドライカレー:合いびき肉,玉ねぎ,にんじん,ピーマン,ごはん|カレー粉,ケチャップ
+三色そぼろ丼:鶏ひき肉,卵,ほうれん草,ごはん|醤油,みりん,生姜
+鶏つくね:鶏ひき肉,ねぎ|醤油,みりん
+かぼちゃのそぼろ煮:鶏ひき肉,かぼちゃ|白だし,醤油
+豆腐ハンバーグ:豆腐,鶏ひき肉,玉ねぎ|ポン酢
+ガパオライス:鶏ひき肉,ピーマン,玉ねぎ,卵,ごはん|オイスターソース,ナンプラー,にんにく
+タコライス:合いびき肉,レタス,トマト,チーズ,ごはん|ケチャップ,カレー粉
+ミートソースパスタ:合いびき肉,玉ねぎ,トマト缶,パスタ|ケチャップ,コンソメ,にんにく
+チャプチェ:牛こま,春雨,ピーマン,にんじん|焼肉のたれ,ごま油
+牛丼:牛こま,玉ねぎ,ごはん|めんつゆ,醤油,みりん
+青椒肉絲:牛こま,ピーマン|オイスターソース
+牛肉とごぼうのしぐれ煮:牛こま,ごぼう|醤油,みりん,生姜
+ハヤシライス:牛こま,玉ねぎ,しめじ,ごはん|ケチャップ,ウスターソース
+プルコギ:牛こま,玉ねぎ,にんじん,ニラ|焼肉のたれ,コチュジャン,ごま油
+肉豆腐:牛こま,豆腐,ねぎ|めんつゆ
+鮭のムニエル:鮭,バター|
+鮭のちゃんちゃん焼き:鮭,キャベツ,玉ねぎ,しめじ|味噌,みりん
+鮭ときのこのホイル焼き:鮭,しめじ,えのき|ポン酢
+さばの味噌煮:さば,ねぎ|味噌,生姜
+さばの竜田揚げ:さば|醤油,生姜
+ぶりの照り焼き:ぶり|醤油,みりん
+ぶり大根:ぶり,大根|醤油,みりん,生姜
+たらのアクアパッツァ:たら,トマト,あさり|オリーブオイル,にんにく
+たらの甘酢あんかけ:たら,玉ねぎ,にんじん,ピーマン|酢,ケチャップ
+えびチリ:えび,ねぎ,卵|ケチャップ,豆板醤
+えびとブロッコリーの中華風塩炒め:えび,ブロッコリー|鶏ガラスープの素
+えびマヨ:えび|マヨネーズ,ケチャップ
+いかと大根の煮物:いか,大根|醤油,みりん
+揚げ出し豆腐:豆腐,ねぎ|めんつゆ
+オムライス:卵,鶏もも肉,玉ねぎ,ごはん|ケチャップ
+天津飯:卵,ねぎ,ごはん|鶏ガラスープの素,酢
+ニラ玉:卵,ニラ|鶏ガラスープの素
+トマトと卵の炒め物:卵,トマト|鶏ガラスープの素,ごま油
+スパニッシュオムレツ:卵,じゃがいも,玉ねぎ,ベーコン|オリーブオイル
+カルボナーラ:パスタ,ベーコン,卵,チーズ|
+ナポリタン:パスタ,ウインナー,玉ねぎ,ピーマン|ケチャップ
+和風きのこパスタ:パスタ,しめじ,ベーコン,バター|醤油,にんにく
+ツナとトマトのパスタ:パスタ,ツナ缶,トマト缶|オリーブオイル,にんにく
+焼きうどん:うどん,豚こま,キャベツ|めんつゆ,かつお節
+カレーうどん:うどん,豚こま,ねぎ|カレールー,めんつゆ
+ソース焼きそば:中華麺,豚こま,キャベツ,もやし|中濃ソース,青のり
+チャーハン:ごはん,卵,ねぎ,ハム|鶏ガラスープの素,ごま油
+キムチチャーハン:ごはん,キムチ,豚バラ,卵|ごま油
+マカロニグラタン:鶏もも肉,玉ねぎ,牛乳,チーズ,パスタ|コンソメ
+ポトフ:ウインナー,キャベツ,じゃがいも,にんじん,玉ねぎ|コンソメ
+クリームシチュー:鶏もも肉,じゃがいも,にんじん,玉ねぎ,牛乳|シチュールー
+カレーライス:豚こま,じゃがいも,にんじん,玉ねぎ,ごはん|カレールー
+お好み焼き:キャベツ,卵,豚バラ|中濃ソース,マヨネーズ,かつお節,青のり`;
+const SIDE=`ほうれん草のおひたし:ほうれん草|白だし,かつお節
+ほうれん草の胡麻和え:ほうれん草|すりごま,醤油
+小松菜と油揚げの煮びたし:小松菜,油揚げ|白だし
+きんぴらごぼう:ごぼう,にんじん|ごま油,醤油,みりん
+れんこんのきんぴら:れんこん|ごま油,醤油
+ポテトサラダ:じゃがいも,きゅうり,にんじん,ハム|マヨネーズ
+ジャーマンポテト:じゃがいも,ベーコン,玉ねぎ|にんにく
+コールスロー:キャベツ,にんじん|マヨネーズ,酢
+キャベツの塩昆布和え:キャベツ|塩昆布,ごま油
+もやしのナムル:もやし|ごま油,鶏ガラスープの素
+たたききゅうり:きゅうり|ごま油,にんにく
+きゅうりの浅漬け:きゅうり|白だし
+大根と水菜のサラダ:大根,水菜|ポン酢
+小松菜としらすのおろし和え:大根,しらす,小松菜|ポン酢
+なすの揚げびたし:なす|めんつゆ,生姜
+ピーマンのおかか炒め:ピーマン|かつお節,醤油
+ブロッコリーのおかか和え:ブロッコリー|かつお節
+かぼちゃの煮物:かぼちゃ|醤油,みりん
+かぼちゃサラダ:かぼちゃ|マヨネーズ
+大学いも:さつまいも|
+さつまいものレモン煮:さつまいも|
+きのこのマリネ:しめじ,エリンギ|オリーブオイル,酢
+えのきとベーコンのバター醤油炒め:えのき,ベーコン,バター|醤油
+トマトのマリネ:トマト,玉ねぎ|オリーブオイル,酢
+アボカドとトマトのサラダ:アボカド,トマト|オリーブオイル
+冷奴:豆腐,ねぎ|生姜,かつお節
+だし巻き卵:卵|白だし
+納豆オムレツ:納豆,卵|
+ちくわの磯辺揚げ:ちくわ|青のり
+白菜の浅漬け:白菜|塩昆布
+ウインナーとズッキーニのソテー:ズッキーニ,ウインナー|
+にんじんしりしり:にんじん,卵,ツナ缶|めんつゆ
+春雨サラダ:春雨,きゅうり,ハム|酢,ごま油
+水菜とツナのサラダ:水菜,ツナ缶|
+ニラのおひたし:ニラ|めんつゆ
+レタスとわかめのサラダ:レタス,わかめ|ごま油,鶏ガラスープの素
+ねぎの焼きびたし:ねぎ|めんつゆ`;
+
+const RECIPES={"ポークチャップ": {"s": "D", "t": "豚肉のポークチャップ", "u": "https://delishkitchen.tv/recipes/331108369999856658"}, "チキン南蛮": {"s": "D", "t": "揚げ焼きで作る！簡単チキン南蛮", "u": "https://delishkitchen.tv/recipes/125892307005211009"}, "回鍋肉": {"s": "D", "t": "甜麺醤なしで！簡単回鍋肉", "u": "https://delishkitchen.tv/recipes/471840887400300967"}, "麻婆なす": {"s": "D", "t": "ピリ辛！とろ旨♪麻婆ナス", "u": "https://delishkitchen.tv/recipes/139791175862190499"}, "ガパオライス": {"s": "D", "t": "子供でも食べられる！辛くないガパオライス", "u": "https://delishkitchen.tv/recipes/490591669914173794"}, "筑前煮": {"s": "N", "t": "基本の筑前煮", "u": "https://oceans-nadia.com/user/10254/recipe/373064"}, "鶏の照り焼き": {"s": "K", "t": "手作りソースで鶏の照り焼き", "u": "https://www.kurashiru.com/recipes/b34a521f-74d1-40ff-a510-1cb9743d7f1d"}, "チャプチェ": {"s": "D", "t": "焼肉のたれで簡単♪簡単はるさめチャプチェ", "u": "https://delishkitchen.tv/recipes/297649776973840794"}, "えびチリ": {"s": "D", "t": "定番！基本のエビチリ", "u": "https://delishkitchen.tv/recipes/196312613003461030"}, "ナポリタン": {"s": "D", "t": "昔懐かしい！基本のナポリタン", "u": "https://delishkitchen.tv/recipes/194109661983540305"}, "さばの味噌煮": {"s": "N", "t": "【DHAたっぷり】10分煮るだけ！さばの味噌煮", "u": "https://oceans-nadia.com/user/140559/recipe/368552"}, "豚バラ大根": {"s": "N", "t": "『豚バラ大根』フライパンで10分♪味がしみしみ♡", "u": "https://oceans-nadia.com/user/22780/recipe/194910"}, "にんじんしりしり": {"s": "N", "t": "ツナ入り、ニンジンしりしり", "u": "https://oceans-nadia.com/user/24730/recipe/141669"}, "鶏の唐揚げ": {"s": "K", "t": "【基本の味】ジューシー！鶏の唐揚げ", "u": "https://www.kurashiru.com/recipes/6ef01aef-c9e9-490b-b9d7-44fddcb09922"}, "親子丼": {"s": "K", "t": "とろ〜り仕上げる！基本の親子丼", "u": "https://www.kurashiru.com/recipes/224b8ebf-a88e-4deb-9d8c-8df3b180b5a3"}, "鶏むねのピカタ": {"s": "K", "t": "鶏むね肉のひとくちピカタ", "u": "https://www.kurashiru.com/recipes/af53cf87-582a-442e-8373-2872d227b35a"}, "よだれ鶏": {"s": "K", "t": "レンジでしっとり簡単よだれ鶏", "u": "https://www.kurashiru.com/recipes/44623d0e-bb2e-4510-a3ca-f19a2a0301b4"}, "チキンのトマト煮": {"s": "K", "t": "煮込んで簡単！チキンのトマト煮込み", "u": "https://www.kurashiru.com/recipes/a0381fc2-4568-4f4c-880f-100093789dd1"}, "手羽元のさっぱり煮": {"s": "K", "t": "手羽元のさっぱり煮", "u": "https://www.kurashiru.com/recipes/e9a81032-3162-4bce-ba35-07f1701ad904"}, "ささみのチーズ大葉巻き": {"s": "K", "t": "ささみの青じそチーズ巻き", "u": "https://www.kurashiru.com/recipes/4d5eccf2-45c8-4713-ac19-7f6f43c54844"}, "鶏むねとブロッコリーの甘酢あん": {"s": "K", "t": "レンジで簡単 鶏むね肉とブロッコリーの甘酢あん", "u": "https://www.kurashiru.com/recipes/b12c9d0d-0c32-4fa7-9ae6-aa5c064ce0ef"}, "鶏とキャベツの味噌炒め": {"s": "K", "t": "やみつき！鶏肉とキャベツのガーリック味噌炒め", "u": "https://www.kurashiru.com/recipes/a3f03a9f-7cf2-4f68-87a4-c073de8825a8"}, "鶏肉のクリーム煮": {"s": "K", "t": "じゃがいもと鶏肉のクリーム煮", "u": "https://www.kurashiru.com/recipes/c2cbebde-3f95-48b0-a6da-4b6440f716b9"}, "鶏じゃが": {"s": "K", "t": "ジューシー！鶏ももで肉じゃが", "u": "https://www.kurashiru.com/recipes/7c0adf25-cc0d-49e9-b31a-37cf9f9ed6ae"}, "タンドリーチキン": {"s": "K", "t": "鶏もも肉の簡単タンドリーチキン", "u": "https://www.kurashiru.com/recipes/e3f9a410-9263-411f-aa0b-2264bdb27f20"}, "豚の生姜焼き": {"s": "K", "t": "ご飯が進む！豚肉の生姜焼き", "u": "https://www.kurashiru.com/recipes/6c351dfe-0252-4506-bafa-1e03169052d2"}, "豚キムチ炒め": {"s": "K", "t": "ごま油香る豚キムチ炒め", "u": "https://www.kurashiru.com/recipes/8ac6c12b-31bd-4b49-b449-9acb343d5bad"}, "酢豚": {"s": "K", "t": "美味！豚こま肉でさっぱり酢豚", "u": "https://www.kurashiru.com/recipes/811de0bb-bac7-4ba2-a56c-b948e818ca70"}, "なすと豚肉の味噌炒め": {"s": "K", "t": "ナスと豚肉の味噌炒め", "u": "https://www.kurashiru.com/recipes/c0507572-9134-4a7e-94e1-1e77984be3be"}, "白菜と鶏肉の中華煮": {"s": "K", "t": "白菜と鶏肉の中華煮", "u": "https://www.kurashiru.com/recipes/b62a9ccc-4e8f-4dd9-b311-e217228eb8f9"}, "豚しゃぶサラダ": {"s": "K", "t": "さっぱり美味しい豚しゃぶサラダ", "u": "https://www.kurashiru.com/recipes/3955613b-edd7-4de5-b890-f76f43919623"}, "白菜と豚バラのミルフィーユ鍋": {"s": "K", "t": "簡単うまうま 白菜と豚バラのミルフィーユ鍋", "u": "https://www.kurashiru.com/recipes/e3d7ed0f-b292-4cc3-99b3-c3dd5827d254"}, "豚もやしのレンジ蒸し": {"s": "K", "t": "豚バラともやしの簡単レンジ蒸し", "u": "https://www.kurashiru.com/recipes/74599560-b7ff-42b2-a8b6-fc187d5b6187"}, "ハンバーグ": {"s": "K", "t": "美味しい！シンプルハンバーグ", "u": "https://www.kurashiru.com/recipes/8d71ced3-6efa-46a8-828c-14252b064394"}, "麻婆豆腐": {"s": "K", "t": "かんたん麻婆豆腐", "u": "https://www.kurashiru.com/recipes/a8ae4ff9-da43-4266-8805-d6de479fd4d1"}, "餃子": {"s": "K", "t": "キャベツとニラたっぷりの焼き餃子", "u": "https://www.kurashiru.com/recipes/80d2709e-fc6a-4022-a89d-9fad974a2d82"}, "ロールキャベツ": {"s": "K", "t": "コンソメ味のロールキャベツ", "u": "https://www.kurashiru.com/recipes/835cabd1-d8cb-49e4-82e2-86422971a534"}, "ピーマンの肉詰め": {"s": "K", "t": "詰めて簡単！ピーマンの肉詰め", "u": "https://www.kurashiru.com/recipes/a6be7e0c-7fc0-4e79-a7aa-ba21bc9bdaa7"}, "豚肉と厚揚げとニラの炒め物": {"s": "K", "t": "調味料3つで 豚肉と厚揚げとニラの簡単炒め", "u": "https://www.kurashiru.com/recipes/896b9b7e-da65-462d-874d-1de19ffce24a"}, "ドライカレー": {"s": "K", "t": "みんな大好き！野菜たっぷりドライカレー", "u": "https://www.kurashiru.com/recipes/08e5af29-78be-45d9-a731-0195496f5bf2"}, "三色そぼろ丼": {"s": "K", "t": "お弁当にもぴったり 3色そぼろ丼", "u": "https://www.kurashiru.com/recipes/126be31e-47d5-400f-b9d0-797cab9609e1"}, "鶏つくね": {"s": "K", "t": "シャキシャキ食感が楽しい 簡単つくね", "u": "https://www.kurashiru.com/recipes/4e61d70d-ffd3-408e-a7dc-c3541a6ef091"}, "かぼちゃのそぼろ煮": {"s": "K", "t": "とろ甘ほくほく！かぼちゃのそぼろ煮", "u": "https://www.kurashiru.com/recipes/2cff6508-2724-419b-a89f-7f7e4674ccca"}, "豆腐ハンバーグ": {"s": "K", "t": "あっさり！鶏ひき肉の豆腐ハンバーグ", "u": "https://www.kurashiru.com/recipes/850b9ea2-c027-46ba-84c1-e09a0fe57b84"}, "タコライス": {"s": "K", "t": "簡単！すぐ出来！タコライス", "u": "https://www.kurashiru.com/recipes/80ca4e93-29d6-422a-8168-cf409ac46d23"}, "ミートソースパスタ": {"s": "K", "t": "濃厚ミートソースパスタ", "u": "https://www.kurashiru.com/recipes/5d6d0cee-091f-4586-9317-1209f348e527"}, "牛丼": {"s": "K", "t": "めんつゆで味付け簡単 牛丼", "u": "https://www.kurashiru.com/recipes/e9b1003a-341e-4ee9-96d0-bf8e3279d05e"}, "青椒肉絲": {"s": "K", "t": "ご飯が進む！簡単チンジャオロース", "u": "https://www.kurashiru.com/recipes/526122c8-e194-4c9c-8dde-7c7fe6ca705d"}, "牛肉とごぼうのしぐれ煮": {"s": "K", "t": "ごはんがすすむ！牛とごぼうのしぐれ煮", "u": "https://www.kurashiru.com/recipes/3512de2e-2c62-4a47-bdba-5db349aab8b9"}, "ハヤシライス": {"s": "K", "t": "簡単洋食！ハヤシライス", "u": "https://www.kurashiru.com/recipes/445bce63-88fe-4d19-ba07-df91d0ffe396"}, "プルコギ": {"s": "K", "t": "野菜たっぷり がっつりプルコギ", "u": "https://www.kurashiru.com/recipes/be04e8ee-6f9e-467b-a5cb-1c789065192b"}, "肉豆腐": {"s": "K", "t": "簡単 味しみ肉豆腐", "u": "https://www.kurashiru.com/recipes/e56bedd4-0d14-4a7d-8b0b-972d223e2864"}, "鮭のムニエル": {"s": "K", "t": "バター香る!鮭のムニエル", "u": "https://www.kurashiru.com/recipes/af3afeb5-9006-414c-a332-65b536d82345"}, "鮭のちゃんちゃん焼き": {"s": "K", "t": "アルミホイルで！シャケのちゃんちゃん焼き", "u": "https://www.kurashiru.com/recipes/17e6fc21-aa54-448e-b636-64e3d8eeb8f4"}, "鮭ときのこのホイル焼き": {"s": "K", "t": "5分でふっくら！鮭ときのこのホイル焼き", "u": "https://www.kurashiru.com/recipes/048be82d-e559-4a1f-a953-e29395ef1e1f"}, "さばの竜田揚げ": {"s": "K", "t": "揚げ焼きで簡単 サバの竜田揚げ", "u": "https://www.kurashiru.com/recipes/a6ee6021-d1d0-4ad0-b1cf-f55e6f47d0b7"}, "ぶりの照り焼き": {"s": "K", "t": "つやつや！ブリの照り焼き", "u": "https://www.kurashiru.com/recipes/6d35d433-54de-4123-907c-9e4204e8a746"}, "ぶり大根": {"s": "K", "t": "定番のぶり大根", "u": "https://www.kurashiru.com/recipes/e9771607-3dd5-4f7a-8cdb-d1e082504732"}, "たらのアクアパッツァ": {"s": "K", "t": "お手軽かんたん タラのアクアパッツァ", "u": "https://www.kurashiru.com/recipes/0711523c-6276-4d63-8ca6-6ec607e26ed2"}, "たらの甘酢あんかけ": {"s": "K", "t": "タラの甘酢あんかけ", "u": "https://www.kurashiru.com/recipes/47009f62-c09c-4e8f-8a9d-978df3437397"}, "えびマヨ": {"s": "K", "t": "基本のエビマヨ", "u": "https://www.kurashiru.com/recipes/f3765e21-58da-49ee-b0bd-d08d373f7ab0"}, "いかと大根の煮物": {"s": "K", "t": "イカと大根の煮物", "u": "https://www.kurashiru.com/recipes/a2baa244-bc89-472f-9639-bdf0705f1077"}, "揚げ出し豆腐": {"s": "K", "t": "簡単！めんつゆで揚げ出し豆腐", "u": "https://www.kurashiru.com/recipes/7e427ede-6853-44af-bd85-d7312a86f872"}, "オムライス": {"s": "K", "t": "誰でも巻ける！基本のオムライス", "u": "https://www.kurashiru.com/recipes/38d2d6f5-9a8d-4866-9bb8-64a3113b7700"}, "天津飯": {"s": "K", "t": "おうちで簡単 天津飯", "u": "https://www.kurashiru.com/recipes/25f64d1b-8622-44f4-b0ac-6ac7bd1e40a8"}, "ニラ玉": {"s": "K", "t": "お弁当に！簡単ニラ玉", "u": "https://www.kurashiru.com/recipes/6a956a74-e1a1-443d-bce1-30f319a7fa32"}, "トマトと卵の炒め物": {"s": "K", "t": "とっても簡単！卵とトマトの中華風炒め", "u": "https://www.kurashiru.com/recipes/2a624c34-cebd-4ac4-b3a9-e0b33076ddad"}, "えびとブロッコリーの中華風塩炒め": {"s": "K", "t": "ブロッコリーとエビの中華風塩炒め", "u": "https://www.kurashiru.com/recipes/abe38a45-2a25-4bde-8272-a3b2d6f9320c"}, "スパニッシュオムレツ": {"s": "K", "t": "具だくさん！簡単ふっくら！スパニッシュオムレツ", "u": "https://www.kurashiru.com/recipes/7e36d80b-d5f6-4b0f-ae83-d29635fab7e2"}, "カルボナーラ": {"s": "K", "t": "牛乳で作る 濃厚カルボナーラ", "u": "https://www.kurashiru.com/recipes/89e471ff-65ee-4874-937c-cd73f3319329"}, "和風きのこパスタ": {"s": "K", "t": "やっぱりこれ！きのこの和風パスタ", "u": "https://www.kurashiru.com/recipes/cfa641af-559a-43a5-a7a3-a0f5712ea0b2"}, "ツナとトマトのパスタ": {"s": "K", "t": "ツナの旨味が効く ツナとトマトの簡単スパゲティ", "u": "https://www.kurashiru.com/recipes/9ad44094-6aba-49e5-bdf3-bbbb9ede22ab"}, "焼きうどん": {"s": "K", "t": "野菜のうまみたっぷり！焼きうどん", "u": "https://www.kurashiru.com/recipes/a2836deb-f005-4451-ba0f-231661e8a62e"}, "カレーうどん": {"s": "K", "t": "お家でこの味！カレーうどん", "u": "https://www.kurashiru.com/recipes/049dffa2-26e3-4203-ae94-08ba60ae1a35"}, "ソース焼きそば": {"s": "K", "t": "野菜たっぷりソース焼きそば", "u": "https://www.kurashiru.com/recipes/01e45c0e-7961-4e7d-b332-1f819e8aa10f"}, "チャーハン": {"s": "K", "t": "シンプルで簡単！基本のチャーハン", "u": "https://www.kurashiru.com/recipes/fdf4cc7f-7275-45e7-b49b-df889fc19df6"}, "キムチチャーハン": {"s": "K", "t": "パパっと簡単！キムチチャーハン", "u": "https://www.kurashiru.com/recipes/56b7b04f-5056-4ba5-92dc-7421467999af"}, "マカロニグラタン": {"s": "K", "t": "鶏肉とブロッコリーのマカロニグラタン", "u": "https://www.kurashiru.com/recipes/9df14d6e-39b1-4df2-b3a1-b82ebe0bc10c"}, "ポトフ": {"s": "K", "t": "野菜がたっぷり！簡単ポトフ", "u": "https://www.kurashiru.com/recipes/1258d283-820f-496c-9f86-41a445f6b93a"}, "クリームシチュー": {"s": "K", "t": "濃厚！簡単クリームシチュー", "u": "https://www.kurashiru.com/recipes/ce68d105-480f-48cf-859b-9cbb8dc8a5cd"}, "カレーライス": {"s": "K", "t": "隠し味で本格風 コク旨カレーライス", "u": "https://www.kurashiru.com/recipes/579409fd-876b-486b-a63d-019b1de6b984"}, "お好み焼き": {"s": "K", "t": "千切りキャベツ山盛り！キャベツお好み焼き", "u": "https://www.kurashiru.com/recipes/32e91e87-7b9a-414f-b336-2f95e2e93533"}, "ほうれん草のおひたし": {"s": "K", "t": "ほうれん草のおひたし", "u": "https://www.kurashiru.com/recipes/9f1bb89f-fb8a-4545-9847-35584ee7350f"}, "ほうれん草の胡麻和え": {"s": "K", "t": "和食の基本 ほうれん草の胡麻和え", "u": "https://www.kurashiru.com/recipes/efc8719f-35bf-4ccf-b6e7-344f85748f59"}, "小松菜と油揚げの煮びたし": {"s": "K", "t": "めんつゆで簡単！小松菜と油揚げの煮浸し", "u": "https://www.kurashiru.com/recipes/c729df74-65cc-45b5-8709-e85462c84c65"}, "きんぴらごぼう": {"s": "K", "t": "基本のきんぴらごぼう", "u": "https://www.kurashiru.com/recipes/5e82c8da-01e7-4ce5-a3cb-d18dc67219ab"}, "れんこんのきんぴら": {"s": "K", "t": "簡単！れんこんのきんぴら", "u": "https://www.kurashiru.com/recipes/6f333c02-b60a-4869-abeb-2c5844d07363"}, "ポテトサラダ": {"s": "K", "t": "簡単シンプルポテトサラダ", "u": "https://www.kurashiru.com/recipes/04e2908e-af5c-4a19-b657-c92b68e6bfe7"}, "ジャーマンポテト": {"s": "K", "t": "カリカリ香ばしい！コロコロジャーマンポテト", "u": "https://www.kurashiru.com/recipes/d5d53776-24e8-4a5b-9438-e0c4a6874fd9"}, "コールスロー": {"s": "K", "t": "簡単！コールスローサラダ", "u": "https://www.kurashiru.com/recipes/ded0d347-2d6e-4304-b19c-8e26b195efc6"}, "キャベツの塩昆布和え": {"s": "K", "t": "居酒屋さん定番！キャベツの塩昆布あえ", "u": "https://www.kurashiru.com/recipes/c08ae4fe-5d56-486b-ae17-a7042b05c015"}, "もやしのナムル": {"s": "K", "t": "超簡単！もやしナムル", "u": "https://www.kurashiru.com/recipes/231d10de-39fc-47f4-a9fb-0dc1a06da8d7"}, "たたききゅうり": {"s": "K", "t": "ポリポリっと！ごま油香るたたききゅうり", "u": "https://www.kurashiru.com/recipes/cd07c3b8-c038-4af9-9c27-a44a96af9ee3"}, "きゅうりの浅漬け": {"s": "K", "t": "きゅうりの浅漬け", "u": "https://www.kurashiru.com/recipes/1e910177-223a-4f50-9870-2e9e4d71ad70"}, "大根と水菜のサラダ": {"s": "K", "t": "あっさりシンプル！水菜と大根のサラダ", "u": "https://www.kurashiru.com/recipes/349f26e0-6157-4f7c-8768-795acae90e36"}, "小松菜としらすのおろし和え": {"s": "K", "t": "小松菜としらすのおろし和え", "u": "https://www.kurashiru.com/recipes/99d15399-b187-42b3-a93e-3eedb12597d5"}, "なすの揚げびたし": {"s": "K", "t": "めんつゆで ナスの揚げ浸し", "u": "https://www.kurashiru.com/recipes/3c969847-1cec-4aaf-928f-ad01f930f174"}, "ピーマンのおかか炒め": {"s": "K", "t": "ピーマンのおかか醤油", "u": "https://www.kurashiru.com/recipes/e25eb697-8254-4c51-a040-8c2e221e7e21"}, "ブロッコリーのおかか和え": {"s": "K", "t": "ブロッコリーのおかか和え", "u": "https://www.kurashiru.com/recipes/67f7af0b-3902-4894-aada-01d9f21ea7a3"}, "かぼちゃの煮物": {"s": "K", "t": "基本のかぼちゃの煮物", "u": "https://www.kurashiru.com/recipes/451b52cd-601b-47d4-ac8e-4c1f73188f61"}, "かぼちゃサラダ": {"s": "K", "t": "ほくほくかぼちゃサラダ", "u": "https://www.kurashiru.com/recipes/4a64e71e-4362-4416-ba60-c7ab5d7d46c5"}, "大学いも": {"s": "K", "t": "おやつに 基本の大学芋", "u": "https://www.kurashiru.com/recipes/53f3c5fc-7c30-4bda-a650-9e8ec2722431"}, "さつまいものレモン煮": {"s": "K", "t": "さつまいものレモン煮", "u": "https://www.kurashiru.com/recipes/54c54632-3653-42b8-90dd-e5fa8f531ed1"}, "きのこのマリネ": {"s": "K", "t": "常備菜に！たっぷりきのこの和風マリネ", "u": "https://www.kurashiru.com/recipes/3af825a8-a6e0-4ac8-94f0-659de748669e"}, "えのきとベーコンのバター醤油炒め": {"s": "K", "t": "えのきとベーコンのバター醤油炒め", "u": "https://www.kurashiru.com/recipes/d878f58b-ed43-498e-8db7-d59d7824ae22"}, "トマトのマリネ": {"s": "K", "t": "新玉ねぎとトマトの和風マリネ", "u": "https://www.kurashiru.com/recipes/dafd3a94-d441-417a-8403-575aa7a34a7b"}, "アボカドとトマトのサラダ": {"s": "K", "t": "アボカドとトマトのササッと簡単サラダ", "u": "https://www.kurashiru.com/recipes/cadf9a43-dd68-434d-98b1-c2e8a1915f45"}, "冷奴": {"s": "K", "t": "お酒のお供に 刻みねぎ冷奴", "u": "https://www.kurashiru.com/recipes/d64d5224-8f9f-4fb2-945a-d62b248814cd"}, "だし巻き卵": {"s": "K", "t": "白だしで簡単 だし巻き卵", "u": "https://www.kurashiru.com/recipes/4c43d71a-a50c-4ca6-a934-a57ea26f29ef"}, "納豆オムレツ": {"s": "K", "t": "ふわふわ！納豆オープンオムレツ", "u": "https://www.kurashiru.com/recipes/ee150fc7-337e-4aed-9a12-2491a48fbc82"}, "ちくわの磯辺揚げ": {"s": "K", "t": "あげないでできる！ちくわの磯辺揚げ", "u": "https://www.kurashiru.com/recipes/c4054f8a-1fc7-4d70-ac93-3624b5292fd6"}, "白菜の浅漬け": {"s": "K", "t": "大量消費 白菜と桜エビの簡単中華風浅漬け", "u": "https://www.kurashiru.com/recipes/c52957ad-4475-4646-a3d7-1bd9bfd9145e"}, "ウインナーとズッキーニのソテー": {"s": "K", "t": "粒マスタードでピリッと ウィンナーとズッキーニのソテー", "u": "https://www.kurashiru.com/recipes/1e2d52cb-656e-482b-a935-e8c86cbaa676"}, "春雨サラダ": {"s": "K", "t": "今日はこれでお腹いっぱい！中華風春雨サラダ", "u": "https://www.kurashiru.com/recipes/492e9129-8a3d-4c98-ad2b-067b7962ccf0"}, "水菜とツナのサラダ": {"s": "K", "t": "水菜とツナのわさびドレッシングサラダ", "u": "https://www.kurashiru.com/recipes/814ab414-5c40-4036-b92f-5468813d46b9"}, "ニラのおひたし": {"s": "K", "t": "ニラのおひたし", "u": "https://www.kurashiru.com/recipes/3f7fca70-f043-49c4-9e3c-541d7720183b"}, "レタスとわかめのサラダ": {"s": "K", "t": "レタスとわかめの中華サラダ", "u": "https://www.kurashiru.com/recipes/ee9ebc3e-6601-4a13-98a7-de3cc40a5b64"}, "ねぎの焼きびたし": {"s": "K", "t": "トースターで 長ネギのおつまみ焼き浸し", "u": "https://www.kurashiru.com/recipes/eb9cac5f-2d6b-4ee4-beb3-09aaa56ad422"}, "肉じゃが": {"s": "K", "t": "豚肉でつくる肉じゃが", "u": "https://www.kurashiru.com/recipes/d486665c-6fe8-4260-9f0d-64a156c9717e"}};
+const ALIAS={"鶏むねとブロッコリーの塩炒め": "鶏むねとブロッコリーの甘酢あん", "鶏と白菜のうま煮": "白菜と鶏肉の中華煮", "厚揚げと豚肉の甘辛炒め": "豚肉と厚揚げとニラの炒め物", "えびとブロッコリーの卵炒め": "えびとブロッコリーの中華風塩炒め", "しらすおろし": "小松菜としらすのおろし和え", "えのきのバター醤油": "えのきとベーコンのバター醤油炒め", "ズッキーニのソテー": "ウインナーとズッキーニのソテー"};
+const parse=(s,t)=>s.split('\n').map(l=>{const[n,r]=l.split(':');const[i,se]=r.split('|');return{n,ing:i.split(','),sea:se?se.split(','):[],t}});
+const DISHES=[...parse(MAIN,'主菜'),...parse(SIDE,'副菜')];
+
+const CATS=[
+ ['肉',['鶏もも肉','鶏むね肉','ささみ','手羽','鶏ひき肉','豚こま','豚バラ','豚ロース','豚ひき肉','合いびき肉','牛こま','ベーコン','ハム','ウインナー']],
+ ['魚介',['鮭','さば','ぶり','たら','えび','いか','あさり','しらす','ちくわ','ツナ缶']],
+ ['卵・乳・大豆',['卵','牛乳','チーズ','ヨーグルト','バター','豆腐','厚揚げ','油揚げ','納豆']],
+ ['野菜',['キャベツ','白菜','玉ねぎ','にんじん','じゃがいも','大根','ピーマン','なす','トマト','きゅうり','ブロッコリー','ほうれん草','小松菜','もやし','ねぎ','レタス','かぼちゃ','さつまいも','ごぼう','れんこん','ズッキーニ','アボカド','水菜','ニラ','大葉']],
+ ['きのこ',['しめじ','えのき','しいたけ','エリンギ']],
+ ['主食・その他',['ごはん','パスタ','うどん','中華麺','春雨','餃子の皮','トマト缶','キムチ','わかめ']],
+ ['調味料',['味噌','醤油','みりん','酒','酢','ポン酢','めんつゆ','白だし','ケチャップ','マヨネーズ','中濃ソース','ウスターソース','オイスターソース','焼肉のたれ','豆板醤','甜麺醤','コチュジャン','ナンプラー','鶏ガラスープの素','コンソメ','カレー粉','カレールー','シチュールー','ごま油','オリーブオイル','すりごま','塩昆布','かつお節','青のり','生姜','にんにく']]];
+const ALL=new Set(CATS.flatMap(c=>c[1]));
+// 自由入力のよくある言い方を拾う
+const GROUPS={'鶏肉':['鶏もも肉','鶏むね肉','ささみ','手羽'],'豚肉':['豚こま','豚バラ','豚ロース'],'牛肉':['牛こま'],'ひき肉':['豚ひき肉','合いびき肉','鶏ひき肉'],'きのこ':['しめじ','えのき','しいたけ','エリンギ'],'鮭':['鮭'],'サーモン':['鮭'],'米':['ごはん'],'ご飯':['ごはん'],'スパゲッティ':['パスタ'],'マカロニ':['パスタ'],'長ねぎ':['ねぎ'],'青ねぎ':['ねぎ'],'ツナ':['ツナ缶'],'ソーセージ':['ウインナー'],'たまご':['卵'],'玉子':['卵'],'しょうゆ':['醤油'],'しょう油':['醤油'],'しょうが':['生姜'],'ショウガ':['生姜'],'ニンニク':['にんにく'],'オイスター':['オイスターソース'],'ウスター':['ウスターソース'],'ソース':['中濃ソース','ウスターソース'],'鶏ガラ':['鶏ガラスープの素'],'マヨ':['マヨネーズ'],'カレー':['カレールー','カレー粉'],'シチュー':['シチュールー'],'ごま':['すりごま'],'おかか':['かつお節'],'料理酒':['酒'],'ナンプラ':['ナンプラー']};
+
+const SITES=[['DELISH<br>KITCHEN',q=>'https://delishkitchen.tv/search?q='+encodeURIComponent(q)],['クラシル',q=>'https://www.kurashiru.com/search?query='+encodeURIComponent(q)],['Nadia',q=>'https://oceans-nadia.com/search?q='+encodeURIComponent(q)]];
+const KEY='kondate-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const WD='日月火水木金土';
+
+let S={fridge:[],made:[],plan:null,pri:false};
+try{const j=localStorage.getItem(KEY);if(j)S=Object.assign(S,JSON.parse(j))}catch(e){}
+function migrate(){
+  const a=n=>ALIAS[n]||n;
+  S.made=(S.made||[]).map(m=>({n:a(m.n),date:m.date}));
+  if(S.plan&&S.plan.days)S.plan.days=S.plan.days.map(d=>({m:d.m?a(d.m):null,s:d.s?a(d.s):null}));
+}
+migrate();
+let tab='fridge';
+
+const madeSet=()=>new Set(S.made.map(m=>m.n));
+const has=d=>S.fridge.some(f=>f===d||(GROUPS[f]||[]).includes(d)||(!ALL.has(f)&&f.length>=2&&(d.includes(f)||f.includes(d))));
+const score=d=>{const m=d.ing.filter(has).length,k=d.sea.filter(has).length;return m+k?m*2+m/d.ing.length*3+k*(S.pri?3.5:1.5):-1};
+const byName=n=>DISHES.find(d=>d.n===n);
+
+function pick(type,exclude,keys){
+  const ms=madeSet();
+  const c=DISHES.filter(d=>d.t===type&&!ms.has(d.n)&&!exclude.has(d.n))
+    .map(d=>({d,s:score(d)})).filter(x=>x.s>0)
+    .map(x=>({d:x.d,s:x.s+Math.random()*2.2-(keys&&keys.has(x.d.ing[0])?2.5:0)}))
+    .sort((a,b)=>b.s-a.s);
+  return c[0]?c[0].d.n:null;
+}
+function makePlan(){
+  const used=new Set(),keys=new Set(),days=[];
+  for(let i=0;i<7;i++){
+    const m=pick('主菜',used,keys);if(m){used.add(m);keys.add(byName(m).ing[0])}
+    const s=pick('副菜',used,null);if(s)used.add(s);
+    days.push({m,s});
+  }
+  S.plan={start:ymd(new Date()),days};
+}
+function swap(i,slot){
+  const used=new Set(S.plan.days.flatMap(d=>[d.m,d.s]).filter(Boolean));
+  const nx=pick(slot==='m'?'主菜':'副菜',used,null);
+  if(nx)S.plan.days[i][slot]=nx;
+  return !!nx;
+}
+function toggleMade(n){
+  const i=S.made.findIndex(m=>m.n===n);
+  if(i>=0)S.made.splice(i,1);else S.made.unshift({n,date:ymd(new Date())});
+}
+
+const SITE_NAME={D:'DELISH KITCHEN',K:'クラシル',N:'Nadia'};
+function recipeLink(n){
+  const r=RECIPES[n];
+  if(!r||!/^https:\/\//.test(r.u))return `<div class="sites">${SITES.map(([lb,u])=>`<a href="${esc(u(n))}" target="_blank" rel="noopener">${lb}</a>`).join('')}</div>`;
+  return `<a class="rcp rcp-${r.s}" href="${esc(r.u)}" target="_blank" rel="noopener"><span class="rs">${SITE_NAME[r.s]}${r.s==='N'?'<em>無料か未確認</em>':''}</span><span class="rt">${esc(r.t)}</span><span class="ra" aria-hidden="true">→</span></a>`;
+}
+function dishCard(n,i,slot){
+  if(!n)return `<div class="dish ${slot==='s'?'side':''}"><div class="k">${slot==='m'?'主菜':'副菜'}</div><p class="note">今の食材で作れる候補がもうありません。食材を足すと増えます。</p></div>`;
+  const d=byName(n);if(!d)return '';
+  const done=madeSet().has(n);
+  const ing=d.ing.map(x=>has(x)?`<span class="y">✓ ${esc(x)}</span>`:`<span class="n">${esc(x)}</span>`).join('');
+  const sea=d.sea.map(x=>has(x)?`<span class="y">✓ ${esc(x)}</span>`:`<span class="n">${esc(x)}</span>`).join('');
+  return `<div class="dish ${slot==='s'?'side':''} ${done?'done':''}">
+   <div class="k">${d.t}</div><h3>${esc(n)}</h3><div class="ing">${ing}</div>${sea?`<div class="ing sea"><span class="n">調味料</span>${sea}</div>`:''}
+   ${recipeLink(n)}
+   <div class="acts"><button class="${done?'made':''}" data-act="made" data-n="${esc(n)}">${done?'作った ✓':'作った'}</button><button data-act="swap" data-i="${i}" data-s="${slot}">別の料理にする</button></div></div>`;
+}
+
+function viewFridge(){
+  const sel=S.fridge.length?S.fridge.map(f=>`<button class="chip on" data-act="tog" data-f="${esc(f)}">${esc(f)} ×</button>`).join(''):'<span class="note">まだ選ばれていません。下から選ぶか、入力して追加してください。</span>';
+  const extra=S.fridge.filter(f=>!ALL.has(f));
+  return `<div class="sel"><h2>冷蔵庫にあるもの（${S.fridge.length}品）${S.fridge.length?'<button class="link-btn" data-act="clear">全部はずす</button>':''}</h2><div class="chips">${sel}</div></div>
+  <form class="bar" id="addf"><input id="fin" placeholder="一覧にない食材を入力（例：豚肉、セロリ、ゆずこしょう）" enterkeyhint="done" aria-label="食材を追加"><button class="primary" type="submit">追加</button></form>
+  <button class="primary big" data-act="plan" ${S.fridge.length?'':'disabled'}>この食材で1週間の献立をつくる</button>
+  ${CATS.map(([c,list])=>`<div class="cat"><h3>${c}${c==='調味料'?` <button class="chip pri ${S.pri?'on':''}" data-act="pri" aria-pressed="${S.pri}">${S.pri?'✓ ':''}調味料を優先して使う</button>`:''}</h3><div class="chips">${list.map(x=>`<button class="chip ${S.fridge.includes(x)?'on':''}" data-act="tog" data-f="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`).join('')}
+  ${extra.length?`<div class="cat"><h3>入力した食材</h3><div class="chips">${extra.map(x=>`<button class="chip on" data-act="tog" data-f="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`:''}`;
+}
+
+function viewPlan(){
+  if(!S.plan)return `<div class="empty"><h2>まだ献立がありません</h2><p>「冷蔵庫」で食材を選んで<br>「献立をつくる」を押してください。</p><button class="primary" data-act="go" data-t="fridge">食材を選ぶ</button></div>`;
+  const st=parseYmd(S.plan.start),today=ymd(new Date());
+  const days=S.plan.days.map((d,i)=>{const dt=new Date(st);dt.setDate(st.getDate()+i);
+    return `<div class="day"><div class="date ${ymd(dt)===today?'today':''}"><b>${dt.getMonth()+1}/${dt.getDate()}</b><span>${WD[dt.getDay()]}曜</span></div><div>${dishCard(d.m,i,'m')}${dishCard(d.s,i,'s')}</div></div>`}).join('');
+  const q=S.fridge.slice(0,3).join(' ');
+  return `<div class="bar"><button class="primary" data-act="plan">献立を作り直す</button><span class="note">${esc(S.plan.start)} から7日分</span></div>
+  ${days}
+  <div class="box"><h3>食材そのもので探す（${esc(q||'未選択')}）</h3>
+   ${q?`<div class="sites">${SITES.map(([lb,u])=>`<a href="${esc(u(q))}" target="_blank" rel="noopener">${lb}</a>`).join('')}</div>`:''}
+   <p class="note">献立にない料理を探したいときに。選んだ食材の先頭3つで検索します。</p></div>
+  <p class="note">各料理のボタンは、無料で読めることを2026-12-09に確認したレシピ1品に直接つながります（Nadiaのレシピだけは確認できていません）。サイト側で有料に変わることがあるので、鍵マークが出たら「別の料理にする」で入れ替えてください。下の「食材そのもので探す」は検索結果なので、有料のものも混ざります。</p>`;
+}
+
+function viewHist(){
+  if(!S.made.length)return `<div class="empty"><h2>まだ記録がありません</h2><p>献立の「作った」を押すと、ここに残り、<br>次からの献立に出なくなります。</p></div>`;
+  return `<h2 style="font-size:22px;margin-bottom:4px">作った料理（${S.made.length}品）</h2><p class="note">ここにある料理は献立に出ません。「戻す」でまた候補に入ります。</p>
+  <ul class="hist">${S.made.map(m=>`<li><span>${esc(m.n)} <small>${esc(m.date)}</small></span><button data-act="made" data-n="${esc(m.n)}">戻す</button></li>`).join('')}</ul>`;
+}
+
+const view=document.getElementById('view');
+function render(){
+  view.innerHTML=tab==='fridge'?viewFridge():tab==='plan'?viewPlan():viewHist();
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+  document.getElementById('nf').textContent=S.fridge.length+'品';
+  document.getElementById('nh').textContent=S.made.length+'品';
+}
+function go(t){tab=t;render();window.scrollTo(0,0)}
+
+view.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act;
+  if(a==='tog'){const f=b.dataset.f,i=S.fridge.indexOf(f);i>=0?S.fridge.splice(i,1):S.fridge.push(f);save();render()}
+  else if(a==='clear'){S.fridge=[];save();render()}
+  else if(a==='pri'){S.pri=!S.pri;save();render()}
+  else if(a==='plan'){makePlan();save();go('plan')}
+  else if(a==='swap'){if(!swap(+b.dataset.i,b.dataset.s)){b.textContent='候補なし'}else{save();render()}}
+  else if(a==='made'){toggleMade(b.dataset.n);save();render()}
+  else if(a==='go')go(b.dataset.t);
+});
+view.addEventListener('submit',e=>{
+  if(e.target.id!=='addf')return;e.preventDefault();
+  const inp=document.getElementById('fin');
+  inp.value.split(/[、,，\s]+/).map(s=>s.trim()).filter(Boolean).forEach(v=>{if(!S.fridge.includes(v))S.fridge.push(v)});
+  inp.value='';save();render();
+});
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)});
+
+// ---- 保存：この端末＋（使えれば）Claude側のあなた専用領域 ----
+let doc=null,ready=false,busy=false,again=false;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(doc&&ready)push();
+}
+async function push(){
+  if(busy){again=true;return}busy=true;
+  try{await doc.set(JSON.parse(JSON.stringify({fridge:S.fridge,made:S.made,plan:S.plan,pri:!!S.pri})))}catch(e){}
+  busy=false;if(again){again=false;push()}
+}
+(async()=>{
+  try{
+    if(!window.claude)return;
+    const db=await claude.use('db');if(!db)return;
+    const u=await claude.use('user');if(!u)return;
+    const id=await u.id();
+    doc=db.collection('data/users/'+id).doc('state');
+    const snap=await doc.get();
+    if(snap.exists){const d=snap.data();S={fridge:[...(d.fridge||[])],made:(d.made||[]).map(m=>({n:m.n,date:m.date})),plan:d.plan?JSON.parse(JSON.stringify(d.plan)):null,pri:!!d.pri};migrate();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+    else if(snap.metadata&&snap.metadata.fromCache)return;
+    ready=true;
+    if(!snap.exists&&(S.fridge.length||S.made.length))push();
+  }catch(e){}
+})();
+
+render();
+}
+</script>
+</body>
+</html>
